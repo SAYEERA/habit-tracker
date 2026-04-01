@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Habit Tracker</title>
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Habits" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #ffffff; --bg2: #f5f5f4; --bg3: #f0eeeb;
+      --text: #1a1a18; --text2: #6b6b67; --text3: #9e9e9a;
+      --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+      --radius-md: 8px; --radius-lg: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a; --bg2: #262624; --bg3: #303030;
+        --text: #f0eeeb; --text2: #9e9e9a; --text3: #6b6b67;
+        --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      }
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+    .phone-wrap { max-width: 430px; margin: 0 auto; min-height: 100dvh; background: var(--bg3); }
+
+    /* Login screen */
+    #loginScreen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100dvh; padding: 2rem; text-align: center; }
+    .login-icon { font-size: 48px; margin-bottom: 1.5rem; }
+    .login-title { font-size: 26px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .login-sub { font-size: 15px; color: var(--text2); margin-bottom: 2.5rem; line-height: 1.5; }
+    .google-btn { display: flex; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: 14px 24px; font-size: 15px; font-weight: 500; color: var(--text); cursor: pointer; font-family: inherit; width: 100%; max-width: 280px; justify-content: center; transition: background 0.15s; }
+    .google-btn:hover { background: var(--bg2); }
+    .google-btn svg { flex-shrink: 0; }
+    .login-note { font-size: 12px; color: var(--text3); margin-top: 1.5rem; }
+
+    /* Config screen */
+    #configScreen { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 100dvh; padding: 2rem; }
+    .config-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 2rem; width: 100%; max-width: 380px; }
+    .config-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+    .config-sub { font-size: 13px; color: var(--text2); margin-bottom: 1.5rem; line-height: 1.5; }
+    .config-label { font-size: 12px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .config-input { width: 100%; font-size: 13px; padding: 10px 12px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg2); color: var(--text); margin-bottom: 12px; font-family: monospace; }
+    .config-save-btn { width: 100%; padding: 12px; border-radius: var(--radius-md); border: none; font-size: 15px; font-weight: 600; cursor: pointer; background: var(--text); color: var(--bg); font-family: inherit; margin-top: 4px; }
+    .config-link { font-size: 12px; color: #378ADD; text-decoration: none; }
+
+    /* Top bar */
+    .top-bar { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 16px 20px 12px; padding-top: calc(16px + env(safe-area-inset-top)); position: sticky; top: 0; z-index: 10; }
+    .top-bar-row { display: flex; align-items: center; justify-content: space-between; }
+    .top-bar h1 { font-size: 22px; font-weight: 600; }
+    .user-row { display: flex; align-items: center; gap: 8px; }
+    .user-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+    .user-avatar-fallback { width: 28px; height: 28px; border-radius: 50%; background: #378ADD; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: white; }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #1D9E75; }
+    .sync-dot.syncing { background: #BA7517; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .signout-btn { font-size: 11px; color: var(--text3); background: none; border: none; cursor: pointer; font-family: inherit; padding: 2px 4px; }
+    .tabs { display: flex; gap: 4px; margin-top: 12px; background: var(--bg2); border-radius: 10px; padding: 3px; }
+    .tab { flex: 1; text-align: center; font-size: 13px; padding: 7px; border-radius: 8px; cursor: pointer; color: var(--text2); border: none; background: transparent; font-family: inherit; transition: background 0.15s, color 0.15s; }
+    .tab.active { background: var(--bg); color: var(--text); font-weight: 500; border: 0.5px solid var(--border); }
+
+    .content { padding: 16px 16px 100px; }
+    .section-label { font-size: 11px; font-weight: 600; color: var(--text3); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 10px; }
+
+    /* Habits */
+    .habits-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .habit-row { display: flex; align-items: center; gap: 10px; background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; }
+    .habit-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .habit-info { flex: 1; min-width: 0; }
+    .habit-name { font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .habit-reminder-lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+    .habit-streak { font-size: 12px; color: var(--text2); flex-shrink: 0; }
+    .habit-delete { background: none; border: none; cursor: pointer; font-size: 16px; color: var(--text3); padding: 2px 6px; }
+    .habit-check { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border2); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; font-family: inherit; transition: background 0.15s; }
+    .habit-check.done { border-color: transparent; color: white; }
+    .no-habits { text-align: center; padding: 2.5rem 1rem; color: var(--text2); font-size: 14px; }
+
+    /* Add form */
+    .add-form { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 10px; display: none; }
+    .add-form.visible { display: block; }
+    .add-form input[type=text] { width: 100%; font-size: 15px; padding: 10px 12px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg2); color: var(--text); margin-bottom: 12px; font-family: inherit; outline: none; }
+    .color-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .color-swatch { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2.5px solid transparent; }
+    .color-swatch.selected { border-color: var(--text); }
+    .form-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .form-row label { font-size: 13px; color: var(--text2); white-space: nowrap; }
+    .form-row input[type=time] { flex: 1; font-size: 14px; padding: 8px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg2); color: var(--text); font-family: inherit; }
+    .form-row span { font-size: 12px; color: var(--text3); }
+    .form-btns { display: flex; gap: 8px; }
+    .btn-add { flex: 1; padding: 10px; border-radius: var(--radius-md); border: none; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--text); color: var(--bg); font-family: inherit; }
+    .btn-cancel { flex: 1; padding: 10px; border-radius: var(--radius-md); border: 0.5px solid var(--border2); font-size: 14px; cursor: pointer; background: transparent; color: var(--text2); font-family: inherit; }
+    .add-habit-btn { width: 100%; padding: 12px; border: 1px dashed var(--border2); border-radius: var(--radius-lg); background: transparent; cursor: pointer; font-size: 14px; color: var(--text2); display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; }
+
+    /* Grid */
+    .grid-view { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 14px; }
+    .grid-card-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .grid-card-pct { font-size: 24px; font-weight: 600; margin-bottom: 10px; }
+    .day-dots { display: flex; flex-wrap: wrap; gap: 3px; }
+    .day-dot { width: 9px; height: 9px; border-radius: 2px; }
+
+    /* Stats */
+    .stats-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .stat-card { flex: 1; background: var(--bg); border-radius: var(--radius-md); padding: 12px 14px; border: 0.5px solid var(--border); }
+    .stat-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+    .stat-val { font-size: 22px; font-weight: 600; color: var(--text); }
+    .chart-section { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 10px; }
+    .chart-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 14px; }
+    .week-chart { display: flex; align-items: flex-end; gap: 6px; height: 90px; }
+    .week-bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+    .week-bar { width: 100%; border-radius: 3px 3px 0 0; min-height: 2px; }
+    .week-label { font-size: 10px; color: var(--text3); }
+
+    /* Loading */
+    #loadingScreen { display: flex; align-items: center; justify-content: center; min-height: 100dvh; font-size: 14px; color: var(--text2); }
+    .spinner { width: 20px; height: 20px; border: 2px solid var(--border2); border-top-color: #378ADD; border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 10px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .notif-banner { display: none; background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: var(--text2); }
+    .notif-banner.visible { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .notif-allow-btn { font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--border2); background: transparent; cursor: pointer; color: var(--text); font-family: inherit; }
+  </style>
+</head>
+<body>
+<div class="phone-wrap">
+
+  <!-- Loading -->
+  <div id="loadingScreen">
+    <div class="spinner"></div> Loading…
+  </div>
+
+  <!-- Login -->
+  <div id="loginScreen" style="display:none">
+    <div class="login-icon">✅</div>
+    <div class="login-title">Habit Tracker</div>
+    <div class="login-sub">Track your habits across 31 days.<br>Sign in to sync across all your devices.</div>
+    <button class="google-btn" onclick="signInWithGoogle()">
+      <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/><path fill="#FBBC05" d="M3.964 10.71c-.18-.54-.282-1.117-.282-1.71s.102-1.17.282-1.71V4.958H.957C.347 6.173 0 7.548 0 9s.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>
+      Continue with Google
+    </button>
+    <p class="login-note">Your data is private and only visible to you.</p>
+  </div>
+
+  <!-- Firebase Config -->
+  <div id="configScreen" style="display:none">
+    <div class="config-card">
+      <div class="config-title">Connect Firebase</div>
+      <div class="config-sub">Paste your Firebase config values below to enable cloud sync. <a class="config-link" href="https://console.firebase.google.com" target="_blank">Get them from Firebase Console →</a></div>
+
+      <div class="config-label">API Key</div>
+      <input class="config-input" id="cfg-apiKey" placeholder="AIzaSy..." />
+
+      <div class="config-label">Auth Domain</div>
+      <input class="config-input" id="cfg-authDomain" placeholder="your-app.firebaseapp.com" />
+
+      <div class="config-label">Project ID</div>
+      <input class="config-input" id="cfg-projectId" placeholder="your-app-id" />
+
+      <div class="config-label">App ID</div>
+      <input class="config-input" id="cfg-appId" placeholder="1:123:web:abc..." />
+
+      <button class="config-save-btn" onclick="saveConfig()">Save & Connect</button>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="appScreen" style="display:none">
+    <div class="top-bar">
+      <div class="top-bar-row">
+        <h1>Habits</h1>
+        <div class="user-row">
+          <div class="sync-dot" id="syncDot" title="Synced"></div>
+          <div class="user-avatar-fallback" id="userAvatar">?</div>
+          <button class="signout-btn" onclick="signOut()">Sign out</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('today')">Today</button>
+        <button class="tab" onclick="switchTab('grid')">31-Day Grid</button>
+        <button class="tab" onclick="switchTab('stats')">Stats</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div id="notifBanner" class="notif-banner">
+        <span>Enable notifications for reminders</span>
+        <button class="notif-allow-btn" onclick="requestNotifPermission()">Allow</button>
+      </div>
+
+      <div id="todayView">
+        <p class="section-label" id="todayLabel"></p>
+        <div class="habits-list" id="habitsList"></div>
+        <div class="add-form" id="addForm">
+          <input type="text" id="habitInput" placeholder="Habit name (e.g. Meditate)" maxlength="30" />
+          <div class="color-row" id="colorRow"></div>
+          <div class="form-row">
+            <label>Reminder</label>
+            <input type="time" id="reminderInput" />
+            <span>optional</span>
+          </div>
+          <div class="form-btns">
+            <button class="btn-cancel" onclick="hideForm()">Cancel</button>
+            <button class="btn-add" onclick="addHabit()">Add habit</button>
+          </div>
+        </div>
+        <button class="add-habit-btn" onclick="showForm()">+ Add habit</button>
+      </div>
+
+      <div id="gridView" style="display:none">
+        <div class="grid-view" id="gridCards"></div>
+      </div>
+
+      <div id="statsView" style="display:none">
+        <div class="stats-row" id="statsRow"></div>
+        <div class="chart-section">
+          <div class="chart-title">Daily completions — last 7 days</div>
+          <div class="week-chart" id="weekChart"></div>
+        </div>
+        <div class="chart-section" id="habitBreakdown"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Firebase SDKs -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut as fbSignOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+// ─── PASTE YOUR FIREBASE CONFIG HERE ───────────────────────────────────────
+// Replace the values below with your own from Firebase Console
+// (Project Settings → General → Your apps → SDK setup and configuration)
+const firebaseConfig = {
+  apiKey: "AIzaSyBblEHeSMrjdSfUwOpqYBL6IC5HWHADL_k",
+  authDomain: "habit-tracker-b7824.firebaseapp.com",
+  projectId: "habit-tracker-b7824",
+  appId: "1:385439402161:web:c36222a0ebb4cefe573a90"
+};
+// ───────────────────────────────────────────────────────────────────────────
+
+const CONFIGURED = !firebaseConfig.apiKey.includes('PASTE');
+
+const COLORS = ['#378ADD','#1D9E75','#D85A30','#D4537E','#7F77DD','#639922','#BA7517','#E24B4A'];
+let selectedColor = 0;
+const today = new Date();
+const todayStr = today.toISOString().split('T')[0];
+const DAY = 24*60*60*1000;
+
+let app, auth, db, currentUser, unsubscribe;
+let state = { habits: [], logs: {} };
+let currentTab = 'today';
+let notifTimers = [];
+
+function getDayKey(offset) {
+  return new Date(today.getTime() - offset * DAY).toISOString().split('T')[0];
+}
+
+function setSyncing(v) {
+  const dot = document.getElementById('syncDot');
+  if (dot) { dot.className = 'sync-dot' + (v ? ' syncing' : ''); dot.title = v ? 'Syncing…' : 'Synced'; }
+}
+
+async function initFirebase() {
+  if (!CONFIGURED) {
+    document.getElementById('loadingScreen').style.display = 'none';
+    document.getElementById('configScreen').style.display = 'flex';
+    return;
+  }
+  try {
+    app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    onAuthStateChanged(auth, user => {
+      document.getElementById('loadingScreen').style.display = 'none';
+      if (user) { currentUser = user; startApp(); }
+      else { document.getElementById('loginScreen').style.display = 'flex'; document.getElementById('appScreen').style.display = 'none'; }
+    });
+  } catch(e) {
+    document.getElementById('loadingScreen').innerHTML = `<div style="text-align:center;padding:2rem;color:var(--text2)"><p style="margin-bottom:8px">Firebase error</p><small>${e.message}</small></div>`;
+  }
+}
+
+window.saveConfig = function() {
+  const cfg = {
+    apiKey: document.getElementById('cfg-apiKey').value.trim(),
+    authDomain: document.getElementById('cfg-authDomain').value.trim(),
+    projectId: document.getElementById('cfg-projectId').value.trim(),
+    appId: document.getElementById('cfg-appId').value.trim()
+  };
+  if (!cfg.apiKey || !cfg.projectId) { alert('Please fill in all fields'); return; }
+  // Write config to localStorage so page can reload with it
+  localStorage.setItem('fb_cfg', JSON.stringify(cfg));
+  alert('Config saved! Now open index.html and paste the same values directly into the firebaseConfig object in the code, then redeploy to Vercel.');
+};
+
+window.signInWithGoogle = async function() {
+  try {
+    const provider = new GoogleAuthProvider();
+    await signInWithPopup(auth, provider);
+  } catch(e) { console.error(e); }
+};
+
+window.signOut = async function() {
+  if (unsubscribe) unsubscribe();
+  await fbSignOut(auth);
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  state = { habits: [], logs: {} };
+};
+
+function startApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display = 'block';
+
+  // Set avatar
+  const av = document.getElementById('userAvatar');
+  if (currentUser.photoURL) {
+    av.outerHTML = `<img class="user-avatar" src="${currentUser.photoURL}" referrerpolicy="no-referrer" />`;
+  } else {
+    av.textContent = (currentUser.displayName || currentUser.email || '?')[0].toUpperCase();
+  }
+
+  // Listen to Firestore in real-time
+  const ref = doc(db, 'users', currentUser.uid);
+  unsubscribe = onSnapshot(ref, snap => {
+    if (snap.exists()) {
+      state = snap.data();
+    } else {
+      state = { habits: [], logs: {} };
+    }
+    render();
+    scheduleReminders();
+  });
+
+  checkNotifPermission();
+  document.getElementById('todayLabel').textContent = today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  render();
+}
+
+async function saveToCloud() {
+  if (!currentUser || !db) return;
+  setSyncing(true);
+  try {
+    await setDoc(doc(db, 'users', currentUser.uid), state);
+  } catch(e) { console.error('Save failed', e); }
+  setSyncing(false);
+}
+
+// ── Notifications ──
+function checkNotifPermission() {
+  if (!('Notification' in window)) return;
+  document.getElementById('notifBanner').classList.toggle('visible', Notification.permission === 'default');
+}
+window.requestNotifPermission = function() {
+  Notification.requestPermission().then(p => { checkNotifPermission(); if(p==='granted') scheduleReminders(); });
+};
+function scheduleReminders() {
+  notifTimers.forEach(clearTimeout); notifTimers = [];
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = new Date();
+  (state.habits || []).forEach(h => {
+    if (!h.reminder) return;
+    const [rh,rm] = h.reminder.split(':').map(Number);
+    const fire = new Date(now.getFullYear(),now.getMonth(),now.getDate(),rh,rm,0,0);
+    let ms = fire - now; if (ms < 0) ms += DAY;
+    notifTimers.push(setTimeout(() => {
+      if (Notification.permission==='granted' && !isDone(h.id,todayStr))
+        new Notification('Habit reminder', {body:`Time to: ${h.name}`});
+    }, ms));
+  });
+}
+
+// ── App logic ──
+function formatTime12(t) {
+  if (!t) return '';
+  const [h,m] = t.split(':').map(Number);
+  return `${h%12||12}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;
+}
+function isDone(id, d) { return !!(state.logs && state.logs[d] && state.logs[d][id]); }
+
+window.toggleHabit = function(id) {
+  if (!state.logs) state.logs = {};
+  if (!state.logs[todayStr]) state.logs[todayStr] = {};
+  state.logs[todayStr][id] = !state.logs[todayStr][id];
+  if (!state.logs[todayStr][id]) delete state.logs[todayStr][id];
+  saveToCloud(); render();
+};
+
+function getStreak(id) {
+  let s=0; for(let i=0;i<31;i++){if(isDone(id,getDayKey(i)))s++;else break;} return s;
+}
+function getRate(id) {
+  let d=0; for(let i=0;i<31;i++){if(isDone(id,getDayKey(i)))d++;} return Math.round(d/31*100);
+}
+
+function render() {
+  if (currentTab==='today') renderToday();
+  else if (currentTab==='grid') renderGrid();
+  else renderStats();
+}
+
+function renderToday() {
+  const list = document.getElementById('habitsList');
+  const habits = state.habits || [];
+  if (!habits.length) { list.innerHTML='<div class="no-habits">No habits yet.<br>Add your first one below.</div>'; return; }
+  list.innerHTML = habits.map(h => {
+    const done = isDone(h.id,todayStr), streak = getStreak(h.id), c = COLORS[h.colorIdx||0];
+    return `<div class="habit-row">
+      <div class="habit-dot" style="background:${c}"></div>
+      <div class="habit-info">
+        <div class="habit-name">${h.name}</div>
+        ${h.reminder?`<div class="habit-reminder-lbl">⏰ ${formatTime12(h.reminder)}</div>`:''}
+      </div>
+      ${streak>1?`<span class="habit-streak">${streak}d 🔥</span>`:''}
+      <button class="habit-delete" onclick="deleteHabit('${h.id}')">×</button>
+      <button class="habit-check${done?' done':''}" style="${done?'background:'+c+';':''}" onclick="toggleHabit('${h.id}')">${done?'✓':''}</button>
+    </div>`;
+  }).join('');
+}
+
+function renderGrid() {
+  const el = document.getElementById('gridCards');
+  const habits = state.habits || [];
+  if (!habits.length) { el.innerHTML='<div class="no-habits" style="grid-column:1/-1">Add habits first.</div>'; return; }
+  el.innerHTML = habits.map(h => {
+    const c=COLORS[h.colorIdx||0], pct=getRate(h.id);
+    const dots=Array.from({length:31},(_,i)=>{
+      const d=getDayKey(30-i),done=isDone(h.id,d),isT=i===30;
+      return `<div class="day-dot" style="background:${done?c:'var(--bg2)'};${isT?'outline:1.5px solid '+c+';outline-offset:1px;':''}"></div>`;
+    }).join('');
+    return `<div class="grid-card"><div class="grid-card-title">${h.name}</div><div class="grid-card-pct" style="color:${c}">${pct}%</div><div class="day-dots">${dots}</div></div>`;
+  }).join('');
+}
+
+function renderStats() {
+  const habits = state.habits || [];
+  const total=habits.length, doneT=habits.filter(h=>isDone(h.id,todayStr)).length;
+  let best=0; habits.forEach(h=>{const s=getStreak(h.id);if(s>best)best=s;});
+  document.getElementById('statsRow').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Done today</div><div class="stat-val">${doneT}/${total}</div></div>
+    <div class="stat-card"><div class="stat-label">Best streak</div><div class="stat-val">${best}d</div></div>
+    <div class="stat-card"><div class="stat-label">Habits</div><div class="stat-val">${total}</div></div>`;
+  const days7=Array.from({length:7},(_,i)=>getDayKey(6-i));
+  const dayNames=['Su','Mo','Tu','We','Th','Fr','Sa'];
+  const counts=days7.map(d=>total?Math.round(habits.filter(h=>isDone(h.id,d)).length/total*100):0);
+  document.getElementById('weekChart').innerHTML=days7.map((d,i)=>{
+    const pct=counts[i],barH=Math.max(2,Math.round(pct/100*90));
+    const dn=new Date(d+'T12:00:00'),isT=d===todayStr;
+    return `<div class="week-bar-wrap">
+      <div style="font-size:10px;color:var(--text2);margin-bottom:2px">${pct>0?pct+'%':''}</div>
+      <div class="week-bar" style="height:${barH}px;background:${isT?'#378ADD':'var(--bg2)'};border:0.5px solid ${isT?'#378ADD':'var(--border)'}"></div>
+      <div class="week-label" style="font-weight:${isT?'600':'400'}">${dayNames[dn.getDay()]}</div>
+    </div>`;
+  }).join('');
+  const bd=document.getElementById('habitBreakdown');
+  bd.innerHTML=`<div class="chart-title">Habit completion — 31 days</div>`+
+    (habits.length?habits.map(h=>{
+      const pct=getRate(h.id),c=COLORS[h.colorIdx||0];
+      return `<div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text2);margin-bottom:5px">
+          <span>${h.name}${h.reminder?' · ⏰ '+formatTime12(h.reminder):''}</span>
+          <span style="color:${c};font-weight:600">${pct}%</span>
+        </div>
+        <div style="height:7px;border-radius:4px;background:var(--bg2)">
+          <div style="height:100%;border-radius:4px;background:${c};width:${pct}%"></div>
+        </div></div>`;
+    }).join(''):'<p style="font-size:13px;color:var(--text2)">No habits yet.</p>');
+}
+
+window.switchTab = function(tab) {
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['today','grid','stats'][i]===tab));
+  document.getElementById('todayView').style.display=tab==='today'?'':'none';
+  document.getElementById('gridView').style.display=tab==='grid'?'':'none';
+  document.getElementById('statsView').style.display=tab==='stats'?'':'none';
+  render();
+};
+
+window.showForm = function() {
+  document.getElementById('addForm').classList.add('visible');
+  document.getElementById('habitInput').focus();
+  document.getElementById('colorRow').innerHTML=COLORS.map((c,i)=>
+    `<div class="color-swatch${i===selectedColor?' selected':''}" style="background:${c}" onclick="selectColor(${i})"></div>`).join('');
+};
+window.hideForm = function() {
+  document.getElementById('addForm').classList.remove('visible');
+  document.getElementById('habitInput').value='';
+  document.getElementById('reminderInput').value='';
+};
+window.selectColor = function(i) {
+  selectedColor=i;
+  document.querySelectorAll('.color-swatch').forEach((s,j)=>s.classList.toggle('selected',j===i));
+};
+window.addHabit = function() {
+  const name=document.getElementById('habitInput').value.trim();
+  if(!name) return;
+  if (!state.habits) state.habits=[];
+  state.habits.push({id:Date.now().toString(),name,colorIdx:selectedColor,reminder:document.getElementById('reminderInput').value||null});
+  saveToCloud(); hideForm(); render();
+};
+window.deleteHabit = function(id) {
+  state.habits=(state.habits||[]).filter(h=>h.id!==id);
+  saveToCloud(); render();
+};
+
+document.getElementById('habitInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')window.addHabit();});
+
+initFirebase();
+</script>
+</body>
+</html>
